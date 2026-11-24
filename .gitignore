@@ -1,0 +1,15 @@
+BUILD/
+.temp/
+*.pyc
+__pycache__/
+
+docs/
+CLAUDE.md
+.claude/
+
+.vscode/
+Thumbs.db
+desktop.ini
+.hg/
+
+mbed/
