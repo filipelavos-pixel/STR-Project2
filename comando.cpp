@@ -8,6 +8,8 @@
 ***************************************************************************/
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
+#include "mbed.h"
 #include "FreeRTOS.h"
 #include "queue.h"
 
@@ -30,7 +32,7 @@ void cmd_test (int argc, char** argv)
 
   /* exemplo -- escreve argumentos */
   for (i=0; i<argc; i++)
-    printf ("\nargv[%d] = %s", i, argv[i]);
+    printf ("argv[%d] = %s\n", i, argv[i]);
 }
 
 /*-------------------------------------------------------------------------+
@@ -47,8 +49,100 @@ BaseType_t xStatus;
         xStatus = xQueueSend( xQueue, &lValueToSend, 0 );
     }
     else {
-        printf ("wrong number of arguments!\n");
+        printf ("wrong number of arguments\n");
     }
+}
+
+/* Read date and time from RTC (dd/MM/YYYY hh:mm:ss) */
+void cmd_rdt (int argc, char** argv)
+{
+  time_t t;
+  struct tm tm_current;
+  char buf[20];
+
+  t = time(NULL);
+  localtime_r(&t, &tm_current);
+  strftime(buf, sizeof(buf), "%d/%m/%Y %H:%M:%S", &tm_current);
+  printf("%s\n", buf);
+}
+
+/* Read clock time from RTC (hh:mm:ss) */
+void cmd_rc (int argc, char** argv)
+{
+  time_t t;
+  struct tm tm_current;
+  char buf[9];
+
+  t = time(NULL);
+  localtime_r(&t, &tm_current);
+  strftime(buf, sizeof(buf), "%H:%M:%S", &tm_current);
+  printf("%s\n", buf);
+}
+
+/* Set clock time on RTC, keeping the current date */
+void cmd_sc (int argc, char** argv)
+{
+  time_t t;
+  struct tm tm_current;
+  int h, m, s;
+
+  if (argc != 4) {
+    printf("wrong number of arguments\n");
+    return;
+  }
+
+  h = atoi(argv[1]);
+  m = atoi(argv[2]);
+  s = atoi(argv[3]);
+
+  if (h < 0 || h > 23 || m < 0 || m > 59 || s < 0 || s > 59) {
+    printf("invalid arguments\n");
+    return;
+  }
+
+  t = time(NULL);
+  localtime_r(&t, &tm_current);
+  tm_current.tm_hour = h;
+  tm_current.tm_min = m;
+  tm_current.tm_sec = s;
+  t = mktime(&tm_current);
+  set_time(t);
+}
+
+/* Set date on RTC, keeping the current time */
+void cmd_sd (int argc, char** argv)
+{
+  time_t t;
+  struct tm tm_current;
+  int day, month, year;
+
+  if (argc != 4) {
+    printf("wrong number of arguments\n");
+    return;
+  }
+
+  day = atoi(argv[1]);
+  month = atoi(argv[2]);
+  year = atoi(argv[3]);
+
+  if (day < 1 || day > 31 || month < 1 || month > 12 || year < 1970 || year > 2037) {
+    printf("invalid arguments\n");
+    return;
+  }
+
+  t = time(NULL);
+  localtime_r(&t, &tm_current);
+  tm_current.tm_mday = day;
+  tm_current.tm_mon = month - 1;
+  tm_current.tm_year = year - 1900;
+  t = mktime(&tm_current);
+
+  if (t == (time_t)-1 || tm_current.tm_mday != day || tm_current.tm_mon != month - 1) {
+    printf("invalid date\n");
+    return;
+  }
+
+  set_time(t);
 }
 
 //#endif //notdef

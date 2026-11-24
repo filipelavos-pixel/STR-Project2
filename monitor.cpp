@@ -21,6 +21,10 @@ extern void cmd_sair (int, char** );
 extern void cmd_test (int, char** );
        void cmd_sos  (int, char** );
 extern void cmd_send (int, char** );
+extern void cmd_rdt  (int, char** );
+extern void cmd_rc   (int, char** );
+extern void cmd_sc   (int, char** );
+extern void cmd_sd   (int, char** );
 
 /*-------------------------------------------------------------------------+
 | Variable and constants definition
@@ -36,11 +40,15 @@ struct  command_d {
   {cmd_sos,  "sos","                  help"},
   {cmd_send, "send","<msg>            send message"},
   {cmd_sair, "sair","                 sair"},
-  {cmd_test, "test","<arg1> <arg2>    test command"}
+  {cmd_test, "test","<arg1> <arg2>    test command"},
+  {cmd_rdt,  "rdt","                  read date/time (dd/MM/YYYY hh:mm:ss)"},
+  {cmd_rc,   "rc","                   read clock (hh:mm:ss)"},
+  {cmd_sc,   "sc","<h> <m> <s>        set clock (hours, minutes, seconds)"},
+  {cmd_sd,   "sd","<d> <M> <Y>        set date (day, month, year)"}
 };
 
 #define NCOMMANDS  (sizeof(commands)/sizeof(struct command_d))
-#define ARGVECSIZE 3
+#define ARGVECSIZE 4
 #define MAX_LINE   50
 
 /*-------------------------------------------------------------------------+
