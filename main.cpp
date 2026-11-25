@@ -63,16 +63,16 @@ BaseType_t xStatus;
 /* RTC ISR: tell LCD task that one second has passed */
 void vRtcIsr(void) {
     BaseType_t xHigherPriorityTaskWoken = pdFALSE;
-    int tick = 0;
+    int v_n = 0;
 
     LPC_RTC->ILR = 1;
-    xQueueSendFromISR(xLcdQueue, &tick, &xHigherPriorityTaskWoken);
+    xQueueSendFromISR(xLcdQueue, &v_n, &xHigherPriorityTaskWoken);
     portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
 }
 
-/* LCD task: show clock time every second */
+/* LCD task */
 void vTaskLcd(void *pvParameters) {
-    int tick;
+    int v_n;
     time_t current_time;
     struct tm c_time;
 
@@ -86,7 +86,7 @@ void vTaskLcd(void *pvParameters) {
     NVIC_EnableIRQ(RTC_IRQn);
 
     for (;;) {
-        xQueueReceive(xLcdQueue, &tick, portMAX_DELAY);
+        xQueueReceive(xLcdQueue, &v_n, portMAX_DELAY);
         current_time = time(NULL);
         localtime_r(&current_time, &c_time);
         lcd.locate(0, 0);
@@ -94,7 +94,7 @@ void vTaskLcd(void *pvParameters) {
     }
 }
 
-/* Reset RTC if left invalid after a power loss */
+/* Reset RTC if the starting value is invalid after a power loss */
 void vRtcInit(void) {
     if ((LPC_RTC->CCR & 0x03) != 0x01 || time(NULL) == 0) {
         set_time(0);
@@ -102,28 +102,16 @@ void vRtcInit(void) {
 }
 
 int main( void ) {
-    /* Perform any hardware setup necessary. */
-//    prvSetupHardware();
 
     pc.baud(115200);
     vRtcInit();
 
-//    printf("Hello from mbed -- FreeRTOS / cmd\n");
-
-    /* --- APPLICATION TASKS CAN BE CREATED HERE --- */
-
-    xQueue = xQueueCreate( 3, sizeof( int32_t ) );
     xLcdQueue = xQueueCreate( 5, sizeof( int ) );
 
-    xTaskCreate( vTask1, "Task 1", 2*configMINIMAL_STACK_SIZE, NULL, 1, NULL );
-    xTaskCreate( vTask2, "Task 2", 2*configMINIMAL_STACK_SIZE, NULL, 2, NULL );
     xTaskCreate( vTaskLcd, "LCD", 4*configMINIMAL_STACK_SIZE, NULL, 3, NULL );
     
-    /* Start the created tasks running. */
     vTaskStartScheduler();
 
-    /* Execution will only reach here if there was insufficient heap to
-    start the scheduler. */
     for( ;; );
     return 0;
 }
