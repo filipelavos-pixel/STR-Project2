@@ -19,6 +19,7 @@ extern QueueHandle_t xConsoleQueue;
 extern SemaphoreHandle_t xMmMutex;
 extern float tmax, tmin;
 extern time_t tmax_t, tmin_t;
+extern int pmon, tala;
 
 /*-------------------------------------------------------------------------+
 | Function: cmd_sair - termina a aplicacao
@@ -83,7 +84,7 @@ void cmd_sc (int argc, char** argv)
   s = atoi(argv[3]);
 
   if (h < 0 || h > 23 || m < 0 || m > 59 || s < 0 || s > 59) {
-    printf("invalid arguments\n");
+    printf("argument out of bounds (h 0-23, m 0-59, s 0-59)\n");
     return;
   }
 
@@ -113,7 +114,7 @@ void cmd_sd (int argc, char** argv)
   year = atoi(argv[3]);
 
   if (day < 1 || day > 31 || month < 1 || month > 12 || year < 1970 || year > 2037) {
-    printf("invalid arguments\n");
+    printf("argument out of bounds (d 1-31, M 1-12, Y 1970-2037)\n");
     return;
   }
 
@@ -182,6 +183,54 @@ void cmd_cmm (int argc, char** argv)
   tmax = -1000;
   tmin = 1000;
   xSemaphoreGive(xMmMutex);
+}
+
+/* Read parameters pmon and tala */
+void cmd_rp (int argc, char** argv)
+{
+  printf("\npmon = %d s\ntala = %d s\n", pmon, tala);
+}
+
+/* Modify monitoring period (0 disables it) */
+void cmd_mmp (int argc, char** argv)
+{
+  int p;
+  int v_n = -1;
+
+  if (argc != 2) {
+    printf("wrong number of arguments\n");
+    return;
+  }
+
+  p = atoi(argv[1]);
+
+  if (p < 0 || p > 99) {
+    printf("argument out of bounds (0-99)\n");
+    return;
+  }
+
+  pmon = p;
+  xQueueSend(xTempQueue, &v_n, 0);
+}
+
+/* Modify alarm duration */
+void cmd_mta (int argc, char** argv)
+{
+  int t;
+
+  if (argc != 2) {
+    printf("wrong number of arguments\n");
+    return;
+  }
+
+  t = atoi(argv[1]);
+
+  if (t < 0 || t > 60) {
+    printf("argument out of bounds (0-60)\n");
+    return;
+  }
+
+  tala = t;
 }
 
 //#endif //notdef

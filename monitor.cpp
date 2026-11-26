@@ -27,6 +27,9 @@ extern void cmd_sd   (int, char** );
 extern void cmd_rt   (int, char** );
 extern void cmd_rmm  (int, char** );
 extern void cmd_cmm  (int, char** );
+extern void cmd_rp   (int, char** );
+extern void cmd_mmp  (int, char** );
+extern void cmd_mta  (int, char** );
 
 /*-------------------------------------------------------------------------+
 | Variable and constants definition
@@ -48,7 +51,10 @@ struct  command_d {
   {cmd_sd,   "sd","<d> <M> <Y>        set date (day, month, year)"},
   {cmd_rt,   "rt","                   read temperature"},
   {cmd_rmm,  "rmm","                  read max and min temperature"},
-  {cmd_cmm,  "cmm","                  clear max and min temperature"}
+  {cmd_cmm,  "cmm","                  clear max and min temperature"},
+  {cmd_rp,   "rp","                   read parameters (pmon, tala)"},
+  {cmd_mmp,  "mmp","<p>              modify monitoring period (s, 0 = off)"},
+  {cmd_mta,  "mta","<t>              modify alarm duration (s)"}
 };
 
 #define NCOMMANDS  (sizeof(commands)/sizeof(struct command_d))

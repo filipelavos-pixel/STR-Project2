@@ -19,6 +19,7 @@ QueueHandle_t xConsoleQueue;
 SemaphoreHandle_t xMmMutex;
 
 int pmon = 5;
+int tala = 3;
 int tlow = 15;
 int thigh = 30;
 
@@ -132,6 +133,9 @@ void vTaskTemp(void *pvParameters) {
         }
 
         r = xQueueReceive(xTempQueue, &v_n, delay);
+        if(v_n == -1 && r == pdTRUE){
+            continue;
+        }
         m.type = 1;
         m.temp = sensor.read();
         set_led(m.temp);
