@@ -3,14 +3,22 @@
 #include "task.h"
 #include "queue.h"
 #include "C12832.h"
+#include "LM75B.h"
 
-DigitalOut led1(LED1);
-DigitalOut led2(LED2);
 Serial pc(USBTX, USBRX);
 C12832 lcd(p5, p7, p6, p8, p11);
+LM75B sensor(p28, p27);
 
-QueueHandle_t xQueue;
 QueueHandle_t xLcdQueue;
+QueueHandle_t xTempQueue;
+QueueHandle_t xConsoleQueue;
+
+int pmon = 5;
+
+struct lcd_msg {
+    int type;
+    float temp;
+};
 
 extern void monitor(void);
 
@@ -33,46 +41,43 @@ char* my_fgets (char* ln, int sz, FILE* f)
 }
 
 void vTask1( void *pvParameters ) {
-int32_t lValueToSend;
-BaseType_t xStatus;
-    led1 = 1;
     for( ;; ) {
-        lValueToSend = 201;
-        xStatus = xQueueSend( xQueue, &lValueToSend, 0 );
-        monitor(); //does not return
-        led1 = !led1;
+        monitor();
     }
 }
 
-void vTask2( void *pvParameters ) {
-int32_t lReceivedValue;
-BaseType_t xStatus;
-
-    led2 = 1;
-    printf("Hello from mbed -- FreeRTOS / cmd\n");
-    for( ;; ) {
-        vTaskDelay( 1000 );
-        xStatus = xQueueReceive( xQueue, &lReceivedValue, 1000 );
-        if( xStatus == pdPASS ) {
-            printf( "Received = %ld\n", lReceivedValue );
-        }
-        led2 = !led2;
-    }
-}
 
 /* RTC ISR: tell LCD task that one second has passed */
 void vRtcIsr(void) {
     BaseType_t xHigherPriorityTaskWoken = pdFALSE;
-    int v_n = 0;
+    struct lcd_msg m;
 
+    m.type = 0;
     LPC_RTC->ILR = 1;
-    xQueueSendFromISR(xLcdQueue, &v_n, &xHigherPriorityTaskWoken);
+    xQueueSendFromISR(xLcdQueue, &m, &xHigherPriorityTaskWoken);
     portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
+}
+
+/* Temperature task: read on request or every pmon seconds */
+void vTaskTemp(void *pvParameters) {
+    int v_n;
+    BaseType_t r;
+    struct lcd_msg m;
+
+    for (;;) {
+        r = xQueueReceive(xTempQueue, &v_n, pmon * 1000);
+        m.type = 1;
+        m.temp = sensor.read();
+        xQueueSend(xLcdQueue, &m, 0);
+        if (r == pdTRUE) {
+            xQueueSend(xConsoleQueue, &m.temp, 0);
+        }
+    }
 }
 
 /* LCD task */
 void vTaskLcd(void *pvParameters) {
-    int v_n;
+    struct lcd_msg m;
     time_t current_time;
     struct tm c_time;
 
@@ -86,11 +91,16 @@ void vTaskLcd(void *pvParameters) {
     NVIC_EnableIRQ(RTC_IRQn);
 
     for (;;) {
-        xQueueReceive(xLcdQueue, &v_n, portMAX_DELAY);
-        current_time = time(NULL);
-        localtime_r(&current_time, &c_time);
-        lcd.locate(0, 0);
-        lcd.printf("%02d:%02d:%02d", c_time.tm_hour, c_time.tm_min, c_time.tm_sec);
+        xQueueReceive(xLcdQueue, &m, portMAX_DELAY);
+        if (m.type == 0) {
+            current_time = time(NULL);
+            localtime_r(&current_time, &c_time);
+            lcd.locate(0, 0);
+            lcd.printf("%02d:%02d:%02d", c_time.tm_hour, c_time.tm_min, c_time.tm_sec);
+        } else {
+            lcd.locate(0, 20);
+            lcd.printf("T(C)= %4.1f", m.temp);
+        }
     }
 }
 
@@ -106,8 +116,12 @@ int main( void ) {
     pc.baud(115200);
     vRtcInit();
 
-    xLcdQueue = xQueueCreate( 5, sizeof( int ) );
+    xLcdQueue = xQueueCreate( 5, sizeof( struct lcd_msg ) );
+    xTempQueue = xQueueCreate( 1, sizeof( int ) );
+    xConsoleQueue = xQueueCreate( 1, sizeof( float ) );
 
+    xTaskCreate( vTask1, "Task 1", 2*configMINIMAL_STACK_SIZE, NULL, 1, NULL );
+    xTaskCreate( vTaskTemp, "Temp", 2*configMINIMAL_STACK_SIZE, NULL, 2, NULL );
     xTaskCreate( vTaskLcd, "LCD", 4*configMINIMAL_STACK_SIZE, NULL, 3, NULL );
     
     vTaskStartScheduler();

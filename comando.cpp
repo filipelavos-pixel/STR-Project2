@@ -13,7 +13,8 @@
 #include "FreeRTOS.h"
 #include "queue.h"
 
-extern QueueHandle_t xQueue;
+extern QueueHandle_t xTempQueue;
+extern QueueHandle_t xConsoleQueue;
 
 /*-------------------------------------------------------------------------+
 | Function: cmd_sair - termina a aplicacao
@@ -33,24 +34,6 @@ void cmd_test (int argc, char** argv)
   /* exemplo -- escreve argumentos */
   for (i=0; i<argc; i++)
     printf ("argv[%d] = %s\n", i, argv[i]);
-}
-
-/*-------------------------------------------------------------------------+
-| Function: cmd_send - send message
-+--------------------------------------------------------------------------*/ 
-void cmd_send (int argc, char** argv)
-{
-int32_t lValueToSend;
-BaseType_t xStatus;
-
-    if (argc == 2) {
-        printf ("msg: %s\n", argv[1]);
-        lValueToSend = atoi(argv[1]);
-        xStatus = xQueueSend( xQueue, &lValueToSend, 0 );
-    }
-    else {
-        printf ("wrong number of arguments\n");
-    }
 }
 
 /* Read date and time from RTC (dd/MM/YYYY hh:mm:ss) */
@@ -143,6 +126,20 @@ void cmd_sd (int argc, char** argv)
   }
 
   set_time(t);
+}
+
+/* Read temperature from temperature task */
+void cmd_rt (int argc, char** argv)
+{
+  int v_n = 0;
+  float temp;
+
+  xQueueSend(xTempQueue, &v_n, 0);
+  if (xQueueReceive(xConsoleQueue, &temp, 1000) == pdTRUE) {
+    printf("\n%.1f\n", temp);
+  } else {
+    printf("no answer\n");
+  }
 }
 
 //#endif //notdef
