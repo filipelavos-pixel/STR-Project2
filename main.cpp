@@ -63,9 +63,19 @@ void vTaskTemp(void *pvParameters) {
     int v_n;
     BaseType_t r;
     struct lcd_msg m;
+    TickType_t delay;
+    m.type = 1;
+    m.temp = sensor.read();
+    xQueueSend(xLcdQueue, &m, 0);
 
     for (;;) {
-        r = xQueueReceive(xTempQueue, &v_n, pmon * 1000);
+        if (pmon < 1){
+            delay = portMAX_DELAY;
+        }else{
+            delay = pmon * 1000;
+        }
+
+        r = xQueueReceive(xTempQueue, &v_n, delay);
         m.type = 1;
         m.temp = sensor.read();
         xQueueSend(xLcdQueue, &m, 0);
