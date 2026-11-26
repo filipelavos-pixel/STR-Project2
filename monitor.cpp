@@ -30,6 +30,8 @@ extern void cmd_cmm  (int, char** );
 extern void cmd_rp   (int, char** );
 extern void cmd_mmp  (int, char** );
 extern void cmd_mta  (int, char** );
+extern void cmd_sat  (int, char** );
+extern void cmd_adat (int, char** );
 
 /*-------------------------------------------------------------------------+
 | Variable and constants definition
@@ -54,7 +56,9 @@ struct  command_d {
   {cmd_cmm,  "cmm","                  clear max and min temperature"},
   {cmd_rp,   "rp","                   read parameters (pmon, tala)"},
   {cmd_mmp,  "mmp","<p>              modify monitoring period (s, 0 = off)"},
-  {cmd_mta,  "mta","<t>              modify alarm duration (s)"}
+  {cmd_mta,  "mta","<t>              modify alarm duration (s)"},
+  {cmd_sat,  "sat","<tl> <th>          set alarm temperature thresholds (tlow, thigh)"},
+  {cmd_adat, "adat","<1/0>            activate/deactivate temperature alarm"}
 };
 
 #define NCOMMANDS  (sizeof(commands)/sizeof(struct command_d))

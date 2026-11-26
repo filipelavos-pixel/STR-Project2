@@ -17,9 +17,12 @@
 extern QueueHandle_t xTempQueue;
 extern QueueHandle_t xConsoleQueue;
 extern SemaphoreHandle_t xMmMutex;
+extern SemaphoreHandle_t xThMutex;
 extern float tmax, tmin;
 extern time_t tmax_t, tmin_t;
 extern int pmon, tala;
+extern int alat;
+extern int tlow, thigh;
 
 /*-------------------------------------------------------------------------+
 | Function: cmd_sair - termina a aplicacao
@@ -231,6 +234,55 @@ void cmd_mta (int argc, char** argv)
   }
 
   tala = t;
+}
+
+/* Set temperature alarm thresholds */
+void cmd_sat (int argc, char** argv)
+{
+  int tl, th;
+
+  if (argc != 3) {
+    printf("wrong number of arguments\n");
+    return;
+  }
+
+  tl = atoi(argv[1]);
+  th = atoi(argv[2]);
+
+  if (tl < 0 || tl > 50 || th < 0 || th > 50) {
+    printf("argument out of bounds (tl 0-50, th 0-50)\n");
+    return;
+  }
+
+  if (tl > th) {
+    printf("tl must not be greater than th\n");
+    return;
+  }
+
+  xSemaphoreTake(xThMutex, portMAX_DELAY);
+  tlow = tl;
+  thigh = th;
+  xSemaphoreGive(xThMutex);
+}
+
+/* Activate or deactivate temperature alarm */
+void cmd_adat (int argc, char** argv)
+{
+  int v;
+
+  if (argc != 2) {
+    printf("wrong number of arguments\n");
+    return;
+  }
+
+  v = atoi(argv[1]);
+
+  if (v != 0 && v != 1) {
+    printf("argument out of bounds (0-1)\n");
+    return;
+  }
+
+  alat = v;
 }
 
 //#endif //notdef

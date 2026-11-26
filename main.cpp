@@ -12,16 +12,20 @@ LM75B sensor(p28, p27);
 PwmOut red(p23);
 PwmOut green(p24);
 PwmOut blue(p25);
+PwmOut buzzer(p26);
 
 QueueHandle_t xLcdQueue;
 QueueHandle_t xTempQueue;
 QueueHandle_t xConsoleQueue;
 SemaphoreHandle_t xMmMutex;
+SemaphoreHandle_t xThMutex;
+SemaphoreHandle_t xAlarmSem;
 
 int pmon = 5;
 int tala = 3;
 int tlow = 15;
 int thigh = 30;
+int alat = 0;
 
 float tmax = -1000;
 float tmin = 1000;
@@ -73,20 +77,28 @@ void vRtcIsr(void) {
 
 /* Show temperature on RGB LED (blue low, red high) */
 void set_led(float t) {
-    float mid = (tlow + thigh) / 2.0;
+    int tl, th;
+    float mid;
     float x;
     float r = 0, g = 0, b = 0;
 
-    if (t <= tlow) {
+    xSemaphoreTake(xThMutex, portMAX_DELAY);
+    tl = tlow;
+    th = thigh;
+    xSemaphoreGive(xThMutex);
+
+    mid = (tl + th) / 2.0;
+
+    if (t <= tl) {
         b = 1;
-    } else if (t >= thigh) {
+    } else if (t >= th) {
         r = 1;
     } else if (t < mid) {
-        x = (t - tlow) / (mid - tlow);
+        x = (t - tl) / (mid - tl);
         g = x;
         b = 1 - x;
     } else {
-        x = (t - mid) / (thigh - mid);
+        x = (t - mid) / (th - mid);
         r = x;
         g = 1 - x;
     }
@@ -112,6 +124,30 @@ void set_mm(float t) {
     xSemaphoreGive(xMmMutex);
 }
 
+/* Signal sound task if temperature alarm occurs */
+void check_alarm(float t) {
+    int tl, th;
+
+    xSemaphoreTake(xThMutex, portMAX_DELAY);
+    tl = tlow;
+    th = thigh;
+    xSemaphoreGive(xThMutex);
+
+    if (alat == 1 && (t < tl || t > th)) {
+        xSemaphoreGive(xAlarmSem);
+    }
+}
+
+/* Sound task: play buzzer for tala seconds on each alarm */
+void vTaskSound(void *pvParameters) {
+    for (;;) {
+        xSemaphoreTake(xAlarmSem, portMAX_DELAY);
+        buzzer = 0.5;
+        vTaskDelay(tala * 1000);
+        buzzer = 0;
+    }
+}
+
 /* Temperature task: read on request or every pmon seconds */
 void vTaskTemp(void *pvParameters) {
     int v_n;
@@ -123,6 +159,7 @@ void vTaskTemp(void *pvParameters) {
     m.temp = sensor.read();
     set_led(m.temp);
     set_mm(m.temp);
+    check_alarm(m.temp);
     xQueueSend(xLcdQueue, &m, 0);
 
     for (;;) {
@@ -140,6 +177,7 @@ void vTaskTemp(void *pvParameters) {
         m.temp = sensor.read();
         set_led(m.temp);
         set_mm(m.temp);
+        check_alarm(m.temp);
         xQueueSend(xLcdQueue, &m, 0);
         if (r == pdTRUE) {
             xQueueSend(xConsoleQueue, &m.temp, 0);
@@ -154,6 +192,8 @@ void vTaskLcd(void *pvParameters) {
     struct tm c_time;
 
     lcd.cls();
+    lcd.locate(0, 10);
+    lcd.printf("A:");
 
     LPC_RTC->AMR = 0xFF;
     LPC_RTC->CIIR = 1;
@@ -169,6 +209,12 @@ void vTaskLcd(void *pvParameters) {
             localtime_r(&current_time, &c_time);
             lcd.locate(0, 0);
             lcd.printf("%02d:%02d:%02d", c_time.tm_hour, c_time.tm_min, c_time.tm_sec);
+            lcd.locate(24, 10);
+            if (alat == 1) {
+                lcd.printf("T");
+            } else {
+                lcd.printf(" ");
+            }
         } else {
             lcd.locate(0, 20);
             lcd.printf("T(C)= %4.1f", m.temp);
@@ -192,10 +238,13 @@ int main( void ) {
     xTempQueue = xQueueCreate( 1, sizeof( int ) );
     xConsoleQueue = xQueueCreate( 1, sizeof( float ) );
     xMmMutex = xSemaphoreCreateMutex();
+    xThMutex = xSemaphoreCreateMutex();
+    xAlarmSem = xSemaphoreCreateBinary();
 
     xTaskCreate( vTask1, "Task 1", 2*configMINIMAL_STACK_SIZE, NULL, 1, NULL );
     xTaskCreate( vTaskTemp, "Temp", 2*configMINIMAL_STACK_SIZE, NULL, 2, NULL );
     xTaskCreate( vTaskLcd, "LCD", 4*configMINIMAL_STACK_SIZE, NULL, 3, NULL );
+    xTaskCreate( vTaskSound, "Sound", 2*configMINIMAL_STACK_SIZE, NULL, 2, NULL );
     
     vTaskStartScheduler();
 
