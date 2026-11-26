@@ -22,6 +22,7 @@ extern float tmax, tmin;
 extern time_t tmax_t, tmin_t;
 extern int pmon, tala;
 extern int alat;
+extern int cs;
 extern int tlow, thigh;
 
 /*-------------------------------------------------------------------------+
@@ -283,6 +284,26 @@ void cmd_adat (int argc, char** argv)
   }
 
   alat = v;
+}
+
+/* Activate or deactivate config sound */
+void cmd_adcs (int argc, char** argv)
+{
+  int v;
+
+  if (argc != 2) {
+    printf("wrong number of arguments\n");
+    return;
+  }
+
+  v = atoi(argv[1]);
+
+  if (v != 0 && v != 1) {
+    printf("argument out of bounds (0-1)\n");
+    return;
+  }
+
+  cs = v;
 }
 
 //#endif //notdef

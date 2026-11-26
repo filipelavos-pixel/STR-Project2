@@ -13,6 +13,8 @@ PwmOut red(p23);
 PwmOut green(p24);
 PwmOut blue(p25);
 PwmOut buzzer(p26);
+AnalogIn pot1(p19);
+AnalogIn pot2(p20);
 
 QueueHandle_t xLcdQueue;
 QueueHandle_t xTempQueue;
@@ -26,6 +28,7 @@ int tala = 3;
 int tlow = 15;
 int thigh = 30;
 int alat = 0;
+int cs = 0;
 
 float tmax = -1000;
 float tmin = 1000;
@@ -138,12 +141,28 @@ void check_alarm(float t) {
     }
 }
 
-/* Sound task: play buzzer for tala seconds on each alarm */
+/* Sound task: buzzer for tala seconds, pots tune it if cs */
 void vTaskSound(void *pvParameters) {
+    float per = 0.001;
+    float duty = 0.5;
+    float p;
+    int i, n;
+
     for (;;) {
         xSemaphoreTake(xAlarmSem, portMAX_DELAY);
-        buzzer = 0.5;
-        vTaskDelay(tala * 1000);
+        n = tala * 20;
+        for (i = 0; i < n; i++) {
+            if (cs == 1) {
+                p = 1.0 / (200 + pot1.read() * 5800);
+                if (p - per > 0.00005 || per - p > 0.00005) {
+                    per = p;
+                    buzzer.period(per);
+                }
+                duty = pot2.read() * 0.5;
+            }
+            buzzer = duty;
+            vTaskDelay(50);
+        }
         buzzer = 0;
     }
 }
