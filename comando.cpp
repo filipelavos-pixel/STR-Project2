@@ -22,6 +22,7 @@ extern float tmax, tmin;
 extern time_t tmax_t, tmin_t;
 extern int pmon, tala;
 extern int alat;
+extern int alac;
 extern int cs;
 extern int tlow, thigh;
 
@@ -304,6 +305,52 @@ void cmd_adcs (int argc, char** argv)
   }
 
   cs = v;
+}
+
+/* Set alarm clock time (hours, minutes, seconds) */
+void cmd_sac (int argc, char** argv)
+{
+  int h, m, s;
+
+  if (argc != 4) {
+    printf("wrong number of arguments\n");
+    return;
+  }
+
+  h = atoi(argv[1]);
+  m = atoi(argv[2]);
+  s = atoi(argv[3]);
+
+  if (h < 0 || h > 23 || m < 0 || m > 59 || s < 0 || s > 59) {
+    printf("argument out of bounds (h 0-23, m 0-59, s 0-59)\n");
+    return;
+  }
+
+  LPC_RTC->AMR = 0xFF;
+  LPC_RTC->ALHOUR = h;
+  LPC_RTC->ALMIN = m;
+  LPC_RTC->ALSEC = s;
+  LPC_RTC->AMR = 0xF8;
+}
+
+/* Activate or deactivate alarm clock */
+void cmd_adac (int argc, char** argv)
+{
+  int v;
+
+  if (argc != 2) {
+    printf("wrong number of arguments\n");
+    return;
+  }
+
+  v = atoi(argv[1]);
+
+  if (v != 0 && v != 1) {
+    printf("argument out of bounds (0-1)\n");
+    return;
+  }
+
+  alac = v;
 }
 
 //#endif //notdef

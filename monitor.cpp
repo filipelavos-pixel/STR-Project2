@@ -33,6 +33,8 @@ extern void cmd_mta  (int, char** );
 extern void cmd_sat  (int, char** );
 extern void cmd_adat (int, char** );
 extern void cmd_adcs (int, char** );
+extern void cmd_sac  (int, char** );
+extern void cmd_adac (int, char** );
 
 /*-------------------------------------------------------------------------+
 | Variable and constants definition
@@ -60,7 +62,9 @@ struct  command_d {
   {cmd_mta,  "mta","<t>              modify alarm duration (s)"},
   {cmd_sat,  "sat","<tl> <th>          set alarm temperature thresholds (tlow, thigh)"},
   {cmd_adat, "adat","<1/0>            activate/deactivate temperature alarm"},
-  {cmd_adcs, "adcs","<1/0>            activate/deactivate config sound"}
+  {cmd_adcs, "adcs","<1/0>            activate/deactivate config sound"},
+  {cmd_sac,  "sac","<h> <m> <s>       set alarm clock (hours, minutes, seconds)"},
+  {cmd_adac, "adac","<1/0>            activate/deactivate alarm clock"}
 };
 
 #define NCOMMANDS  (sizeof(commands)/sizeof(struct command_d))

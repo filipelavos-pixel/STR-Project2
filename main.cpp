@@ -28,6 +28,7 @@ int tala = 3;
 int tlow = 15;
 int thigh = 30;
 int alat = 0;
+int alac = 0;
 int cs = 0;
 
 float tmax = -1000;
@@ -67,14 +68,23 @@ void vTask1( void *pvParameters ) {
 }
 
 
-/* RTC ISR: tell LCD task that one second has passed */
+/* RTC ISR: one second tick to LCD, alarm clock to sound task */
 void vRtcIsr(void) {
     BaseType_t xHigherPriorityTaskWoken = pdFALSE;
     struct lcd_msg m;
+    int ilr = LPC_RTC->ILR;
 
-    m.type = 0;
-    LPC_RTC->ILR = 1;
-    xQueueSendFromISR(xLcdQueue, &m, &xHigherPriorityTaskWoken);
+    if (ilr & 2) {
+        LPC_RTC->ILR = 2;
+        if (alac == 1) {
+            xSemaphoreGiveFromISR(xAlarmSem, &xHigherPriorityTaskWoken);
+        }
+    }
+    if (ilr & 1) {
+        LPC_RTC->ILR = 1;
+        m.type = 0;
+        xQueueSendFromISR(xLcdQueue, &m, &xHigherPriorityTaskWoken);
+    }
     portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
 }
 
@@ -214,7 +224,6 @@ void vTaskLcd(void *pvParameters) {
     lcd.locate(0, 10);
     lcd.printf("A:");
 
-    LPC_RTC->AMR = 0xFF;
     LPC_RTC->CIIR = 1;
     LPC_RTC->ILR = 3;
     NVIC_SetVector(RTC_IRQn, (uint32_t)vRtcIsr);
@@ -228,6 +237,12 @@ void vTaskLcd(void *pvParameters) {
             localtime_r(&current_time, &c_time);
             lcd.locate(0, 0);
             lcd.printf("%02d:%02d:%02d", c_time.tm_hour, c_time.tm_min, c_time.tm_sec);
+            lcd.locate(13, 10);
+            if (alac == 1) {
+                lcd.printf("C");
+            } else {
+                lcd.printf(" ");
+            }
             lcd.locate(24, 10);
             if (alat == 1) {
                 lcd.printf("T");
@@ -241,11 +256,15 @@ void vTaskLcd(void *pvParameters) {
     }
 }
 
-/* Reset RTC if the starting value is invalid after a power loss */
+/* Reset RTC if invalid and set initial alarm clock time */
 void vRtcInit(void) {
     if ((LPC_RTC->CCR & 0x03) != 0x01 || time(NULL) == 0) {
         set_time(0);
     }
+    LPC_RTC->ALHOUR = 12;
+    LPC_RTC->ALMIN = 0;
+    LPC_RTC->ALSEC = 0;
+    LPC_RTC->AMR = 0xF8;
 }
 
 int main( void ) {
