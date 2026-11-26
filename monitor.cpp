@@ -25,6 +25,8 @@ extern void cmd_rc   (int, char** );
 extern void cmd_sc   (int, char** );
 extern void cmd_sd   (int, char** );
 extern void cmd_rt   (int, char** );
+extern void cmd_rmm  (int, char** );
+extern void cmd_cmm  (int, char** );
 
 /*-------------------------------------------------------------------------+
 | Variable and constants definition
@@ -44,7 +46,9 @@ struct  command_d {
   {cmd_rc,   "rc","                   read clock (hh:mm:ss)"},
   {cmd_sc,   "sc","<h> <m> <s>        set clock (hours, minutes, seconds)"},
   {cmd_sd,   "sd","<d> <M> <Y>        set date (day, month, year)"},
-  {cmd_rt,   "rt","                   read temperature"}
+  {cmd_rt,   "rt","                   read temperature"},
+  {cmd_rmm,  "rmm","                  read max and min temperature"},
+  {cmd_cmm,  "cmm","                  clear max and min temperature"}
 };
 
 #define NCOMMANDS  (sizeof(commands)/sizeof(struct command_d))

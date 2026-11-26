@@ -12,9 +12,13 @@
 #include "mbed.h"
 #include "FreeRTOS.h"
 #include "queue.h"
+#include "semphr.h"
 
 extern QueueHandle_t xTempQueue;
 extern QueueHandle_t xConsoleQueue;
+extern SemaphoreHandle_t xMmMutex;
+extern float tmax, tmin;
+extern time_t tmax_t, tmin_t;
 
 /*-------------------------------------------------------------------------+
 | Function: cmd_sair - termina a aplicacao
@@ -140,6 +144,44 @@ void cmd_rt (int argc, char** argv)
   } else {
     printf("no answer\n");
   }
+}
+
+/* Read max and min temperature records */
+void cmd_rmm (int argc, char** argv)
+{
+  float max, min;
+  time_t max_t, min_t;
+  struct tm current_tm;
+  char buf[20];
+
+  xSemaphoreTake(xMmMutex, portMAX_DELAY);
+  max = tmax;
+  min = tmin;
+  max_t = tmax_t;
+  min_t = tmin_t;
+  xSemaphoreGive(xMmMutex);
+
+  if (max < min) {
+    printf("\nno records\n");
+    return;
+  }
+
+  localtime_r(&max_t, &current_tm);
+  strftime(buf, sizeof(buf), "%d/%m/%Y %H:%M:%S", &current_tm);
+  printf("\nmax: %.1f ºC %s\n", max, buf);
+
+  localtime_r(&min_t, &current_tm);
+  strftime(buf, sizeof(buf), "%d/%m/%Y %H:%M:%S", &current_tm);
+  printf("min: %.1f ºC %s\n", min, buf);
+}
+
+/* Clear max and min temperature records */
+void cmd_cmm (int argc, char** argv)
+{
+  xSemaphoreTake(xMmMutex, portMAX_DELAY);
+  tmax = -1000;
+  tmin = 1000;
+  xSemaphoreGive(xMmMutex);
 }
 
 //#endif //notdef

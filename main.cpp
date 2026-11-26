@@ -2,18 +2,30 @@
 #include "FreeRTOS.h"
 #include "task.h"
 #include "queue.h"
+#include "semphr.h"
 #include "C12832.h"
 #include "LM75B.h"
 
 Serial pc(USBTX, USBRX);
 C12832 lcd(p5, p7, p6, p8, p11);
 LM75B sensor(p28, p27);
+PwmOut red(p23);
+PwmOut green(p24);
+PwmOut blue(p25);
 
 QueueHandle_t xLcdQueue;
 QueueHandle_t xTempQueue;
 QueueHandle_t xConsoleQueue;
+SemaphoreHandle_t xMmMutex;
 
 int pmon = 5;
+int tlow = 15;
+int thigh = 30;
+
+float tmax = -1000;
+float tmin = 1000;
+time_t tmax_t;
+time_t tmin_t;
 
 struct lcd_msg {
     int type;
@@ -58,14 +70,58 @@ void vRtcIsr(void) {
     portYIELD_FROM_ISR(xHigherPriorityTaskWoken);
 }
 
+/* Show temperature on RGB LED (blue low, red high) */
+void set_led(float t) {
+    float mid = (tlow + thigh) / 2.0;
+    float x;
+    float r = 0, g = 0, b = 0;
+
+    if (t <= tlow) {
+        b = 1;
+    } else if (t >= thigh) {
+        r = 1;
+    } else if (t < mid) {
+        x = (t - tlow) / (mid - tlow);
+        g = x;
+        b = 1 - x;
+    } else {
+        x = (t - mid) / (thigh - mid);
+        r = x;
+        g = 1 - x;
+    }
+
+    red = 1.0 - r;
+    green = 1.0 - g;
+    blue = 1.0 - b;
+}
+
+/* Update max/min records with a new temperature */
+void set_mm(float t) {
+    time_t c_time = time(NULL);
+
+    xSemaphoreTake(xMmMutex, portMAX_DELAY);
+    if (t > tmax) {
+        tmax = t;
+        tmax_t = c_time;
+    }
+    if (t < tmin) {
+        tmin = t;
+        tmin_t = c_time;
+    }
+    xSemaphoreGive(xMmMutex);
+}
+
 /* Temperature task: read on request or every pmon seconds */
 void vTaskTemp(void *pvParameters) {
     int v_n;
     BaseType_t r;
     struct lcd_msg m;
     TickType_t delay;
+    red.period(0.001);
     m.type = 1;
     m.temp = sensor.read();
+    set_led(m.temp);
+    set_mm(m.temp);
     xQueueSend(xLcdQueue, &m, 0);
 
     for (;;) {
@@ -78,6 +134,8 @@ void vTaskTemp(void *pvParameters) {
         r = xQueueReceive(xTempQueue, &v_n, delay);
         m.type = 1;
         m.temp = sensor.read();
+        set_led(m.temp);
+        set_mm(m.temp);
         xQueueSend(xLcdQueue, &m, 0);
         if (r == pdTRUE) {
             xQueueSend(xConsoleQueue, &m.temp, 0);
@@ -129,6 +187,7 @@ int main( void ) {
     xLcdQueue = xQueueCreate( 5, sizeof( struct lcd_msg ) );
     xTempQueue = xQueueCreate( 1, sizeof( int ) );
     xConsoleQueue = xQueueCreate( 1, sizeof( float ) );
+    xMmMutex = xSemaphoreCreateMutex();
 
     xTaskCreate( vTask1, "Task 1", 2*configMINIMAL_STACK_SIZE, NULL, 1, NULL );
     xTaskCreate( vTaskTemp, "Temp", 2*configMINIMAL_STACK_SIZE, NULL, 2, NULL );
