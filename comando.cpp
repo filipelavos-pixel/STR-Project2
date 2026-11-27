@@ -344,4 +344,26 @@ void cmd_adac (int argc, char** argv)
   alac = v;
 }
 
+/* Read alarm clock and temperature alarm info */
+void cmd_rai (int argc, char** argv)
+{
+  int h, m, s;
+  int tl, th;
+  char act[10], alat_str[10];
+
+  h = LPC_RTC->ALHOUR;
+  m = LPC_RTC->ALMIN;
+  s = LPC_RTC->ALSEC;
+
+  xSemaphoreTake(xThMutex, portMAX_DELAY);
+  tl = tlow;
+  th = thigh;
+  xSemaphoreGive(xThMutex);
+
+  printf("\nalarm clock = %02d:%02d:%02d\n", h, m, s);
+  printf("ac = %s\n", alac == 1 ? "active" : "inactive");
+  printf("tlow = %d ºC\nthigh = %d ºC\n", tl, th);
+  printf("at = %s\n", alat == 1 ? "active" : "inactive");
+}
+
 //#endif //notdef
