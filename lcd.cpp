@@ -1,0 +1,54 @@
+#include "mbed.h"
+#include "FreeRTOS.h"
+#include "task.h"
+#include "queue.h"
+#include "C12832.h"
+#include "lcd.h"
+#include "temp.h"
+#include "rtc.h"
+
+C12832 lcd(p5, p7, p6, p8, p11);
+
+QueueHandle_t xLcdQueue;
+
+/* LCD task */
+void vTaskLcd(void *pvParameters) {
+    struct lcd_msg m;
+    time_t current_time;
+    struct tm c_time;
+
+    lcd.cls();
+    lcd.locate(0, 10);
+    lcd.printf("A:");
+
+    LPC_RTC->CIIR = 1;
+    LPC_RTC->ILR = 3;
+    NVIC_SetVector(RTC_IRQn, (uint32_t)vRtcIsr);
+    NVIC_SetPriority(RTC_IRQn, 5);
+    NVIC_EnableIRQ(RTC_IRQn);
+
+    for (;;) {
+        xQueueReceive(xLcdQueue, &m, portMAX_DELAY);
+        if (m.type == 0) {
+            current_time = time(NULL);
+            localtime_r(&current_time, &c_time);
+            lcd.locate(0, 0);
+            lcd.printf("%02d:%02d:%02d", c_time.tm_hour, c_time.tm_min, c_time.tm_sec);
+            lcd.locate(13, 10);
+            if (alac == 1) {
+                lcd.printf("C");
+            } else {
+                lcd.printf(" ");
+            }
+            lcd.locate(24, 10);
+            if (alat == 1) {
+                lcd.printf("T");
+            } else {
+                lcd.printf(" ");
+            }
+        } else {
+            lcd.locate(0, 20);
+            lcd.printf("T(C)= %4.1f", m.temp);
+        }
+    }
+}

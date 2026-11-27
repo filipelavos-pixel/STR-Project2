@@ -13,18 +13,9 @@
 #include "FreeRTOS.h"
 #include "queue.h"
 #include "semphr.h"
-
-extern QueueHandle_t xTempQueue;
-extern QueueHandle_t xConsoleQueue;
-extern SemaphoreHandle_t xMmMutex;
-extern SemaphoreHandle_t xThMutex;
-extern float tmax, tmin;
-extern time_t tmax_t, tmin_t;
-extern int pmon, tala;
-extern int alat;
-extern int alac;
-extern int cs;
-extern int tlow, thigh;
+#include "temp.h"
+#include "sound.h"
+#include "rtc.h"
 
 /*-------------------------------------------------------------------------+
 | Function: cmd_sair - termina a aplicacao
