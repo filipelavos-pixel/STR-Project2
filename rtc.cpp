@@ -15,14 +15,14 @@ void vRtcIsr(void) {
     struct lcd_msg m;
     int ilr = LPC_RTC->ILR;
 
-    if (ilr & 2) {
-        LPC_RTC->ILR = 2;
+    if (ilr & 0x02) {
+        LPC_RTC->ILR = 0x02;
         if (alac == 1) {
             xSemaphoreGiveFromISR(xAlarmSem, &xHigherPriorityTaskWoken);
         }
     }
-    if (ilr & 1) {
-        LPC_RTC->ILR = 1;
+    if (ilr & 0x01) {
+        LPC_RTC->ILR = 0x01;
         m.type = 0;
         xQueueSendFromISR(xLcdQueue, &m, &xHigherPriorityTaskWoken);
     }

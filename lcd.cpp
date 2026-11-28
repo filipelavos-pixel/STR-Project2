@@ -28,7 +28,7 @@ void vTaskLcd(void *pvParameters) {
     lcd.rect(96, 0, 127, 31, 1);
 
     LPC_RTC->CIIR = 1;
-    LPC_RTC->ILR = 3;
+    LPC_RTC->ILR = 0x03;
     NVIC_SetVector(RTC_IRQn, (uint32_t)vRtcIsr);
     NVIC_SetPriority(RTC_IRQn, 5);
     NVIC_EnableIRQ(RTC_IRQn);
