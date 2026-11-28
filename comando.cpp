@@ -349,7 +349,7 @@ void cmd_rai (int argc, char** argv)
 {
   int h, m, s;
   int tl, th;
-  char act[10], alat_str[10];
+  char ac[10], at[10];
 
   h = LPC_RTC->ALHOUR;
   m = LPC_RTC->ALMIN;
@@ -360,10 +360,22 @@ void cmd_rai (int argc, char** argv)
   th = thigh;
   xSemaphoreGive(xThMutex);
 
+  if (alac == 1) {
+    strcpy(ac, "active");
+  } else {
+    strcpy(ac, "inactive");
+  }
+
+  if (alat == 1) {
+    strcpy(at, "active");
+  } else {
+    strcpy(at, "inactive");
+  }
+
   printf("\nalarm clock = %02d:%02d:%02d\n", h, m, s);
-  printf("ac = %s\n", alac == 1 ? "active" : "inactive");
+  printf("ac = %s\n", ac);
   printf("tlow = %d ºC\nthigh = %d ºC\n", tl, th);
-  printf("at = %s\n", alat == 1 ? "active" : "inactive");
+  printf("at = %s\n", at);
 }
 
 //#endif //notdef

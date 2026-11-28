@@ -17,6 +17,7 @@ QueueHandle_t xTempQueue;
 QueueHandle_t xConsoleQueue;
 SemaphoreHandle_t xMmMutex;
 SemaphoreHandle_t xThMutex;
+SemaphoreHandle_t xI2cMutex;
 
 int pmon = 5;
 int tlow = 15;
@@ -99,7 +100,9 @@ void vTaskTemp(void *pvParameters) {
     TickType_t delay;
     red.period(0.001);
     m.type = 1;
+    xSemaphoreTake(xI2cMutex, portMAX_DELAY);
     m.temp = sensor.read();
+    xSemaphoreGive(xI2cMutex);
     set_led(m.temp);
     set_mm(m.temp);
     check_alarm(m.temp);
@@ -117,7 +120,9 @@ void vTaskTemp(void *pvParameters) {
             continue;
         }
         m.type = 1;
+        xSemaphoreTake(xI2cMutex, portMAX_DELAY);
         m.temp = sensor.read();
+        xSemaphoreGive(xI2cMutex);
         set_led(m.temp);
         set_mm(m.temp);
         check_alarm(m.temp);

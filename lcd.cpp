@@ -16,10 +16,15 @@ void vTaskLcd(void *pvParameters) {
     struct lcd_msg m;
     time_t current_time;
     struct tm c_time;
+    int bx = 111;
+    int by = 15;
 
     lcd.cls();
     lcd.locate(0, 10);
     lcd.printf("A:");
+    lcd.fillcircle(111, 15, 1, 1);
+    lcd.pixel(111, 15, 1);
+    lcd.rect(96, 0, 127, 31, 1);
 
     LPC_RTC->CIIR = 1;
     LPC_RTC->ILR = 3;
@@ -46,9 +51,16 @@ void vTaskLcd(void *pvParameters) {
             } else {
                 lcd.printf(" ");
             }
-        } else {
+        } else if (m.type == 1) {
             lcd.locate(0, 20);
             lcd.printf("T(C)= %4.1f", m.temp);
+        } else if (m.type == 2) {
+            lcd.circle(bx, by, 3, 0);
+            lcd.fillcircle(111, 15, 1, 1);
+            lcd.pixel(111, 15, 1);
+            bx = m.x;
+            by = m.y;
+            lcd.circle(bx, by, 3, 1);
         }
     }
 }

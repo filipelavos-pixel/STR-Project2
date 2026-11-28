@@ -7,6 +7,8 @@
 struct lcd_msg {
     int type;
     float temp;
+    int x;
+    int y;
 };
 
 extern QueueHandle_t xLcdQueue;

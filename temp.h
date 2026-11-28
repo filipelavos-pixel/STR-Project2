@@ -13,6 +13,7 @@ extern float tmax, tmin;
 extern time_t tmax_t, tmin_t;
 extern SemaphoreHandle_t xThMutex;
 extern SemaphoreHandle_t xMmMutex;
+extern SemaphoreHandle_t xI2cMutex;
 extern QueueHandle_t xTempQueue;
 extern QueueHandle_t xConsoleQueue;
 
