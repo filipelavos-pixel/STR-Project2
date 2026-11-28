@@ -16,6 +16,7 @@
 #include "temp.h"
 #include "sound.h"
 #include "rtc.h"
+#include "bubble.h"
 
 /*-------------------------------------------------------------------------+
 | Function: cmd_sair - termina a aplicacao
@@ -376,6 +377,31 @@ void cmd_rai (int argc, char** argv)
   printf("ac = %s\n", ac);
   printf("tlow = %d ºC\nthigh = %d ºC\n", tl, th);
   printf("at = %s\n", at);
+}
+
+/* Activate or deactivate bubble level */
+void cmd_adbl (int argc, char** argv)
+{
+  int v, old;
+
+  if (argc != 2) {
+    printf("wrong number of arguments\n");
+    return;
+  }
+
+  v = atoi(argv[1]);
+
+  if (v != 0 && v != 1) {
+    printf("argument out of bounds (0-1)\n");
+    return;
+  }
+
+  old = bl;
+  bl = v;
+
+  if (old == 0 && v == 1) {
+    xSemaphoreGive(xBlSem);
+  }
 }
 
 //#endif //notdef

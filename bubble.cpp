@@ -10,6 +10,9 @@
 
 MMA7660 acc(p28, p27);
 
+int bl = 1;
+SemaphoreHandle_t xBlSem;
+
 /* Bubble level task: send bubble position to LCD */
 void vTaskBubble(void *pvParameters) {
     float d[3];
@@ -18,6 +21,13 @@ void vTaskBubble(void *pvParameters) {
     m.type = 2;
 
     for (;;) {
+        if (bl == 0) {
+            m.type = 3;
+            xQueueSend(xLcdQueue, &m, portMAX_DELAY);
+            xSemaphoreTake(xBlSem, portMAX_DELAY);
+            m.type = 2;
+        }
+
         xSemaphoreTake(xI2cMutex, portMAX_DELAY);
         acc.readData(d);
         xSemaphoreGive(xI2cMutex);

@@ -49,6 +49,7 @@ int main( void ) {
     xThMutex = xSemaphoreCreateMutex();
     xI2cMutex = xSemaphoreCreateMutex();
     xAlarmSem = xSemaphoreCreateBinary();
+    xBlSem = xSemaphoreCreateBinary();
 
     xTaskCreate( vTask1, "Task 1", 2*configMINIMAL_STACK_SIZE, NULL, 1, NULL );
     xTaskCreate( vTaskTemp, "Temp", 2*configMINIMAL_STACK_SIZE, NULL, 2, NULL );

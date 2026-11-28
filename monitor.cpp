@@ -36,6 +36,7 @@ extern void cmd_adcs (int, char** );
 extern void cmd_sac  (int, char** );
 extern void cmd_adac (int, char** );
 extern void cmd_rai  (int, char** );
+extern void cmd_adbl (int, char** );
 
 /*-------------------------------------------------------------------------+
 | Variable and constants definition
@@ -66,7 +67,8 @@ struct  command_d {
   {cmd_adcs, "adcs","<1/0>            activate/deactivate config sound"},
   {cmd_sac,  "sac","<h> <m> <s>       set alarm clock (hours, minutes, seconds)"},
   {cmd_adac, "adac","<1/0>            activate/deactivate alarm clock"},
-  {cmd_rai,  "rai","                  read alarm info"}
+  {cmd_rai,  "rai","                  read alarm info"},
+  {cmd_adbl, "adbl","<1/0>            activate/deactivate bubble level"}
 };
 
 #define NCOMMANDS  (sizeof(commands)/sizeof(struct command_d))
