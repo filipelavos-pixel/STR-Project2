@@ -8,6 +8,7 @@
 #include "sound.h"
 #include "rtc.h"
 #include "bubble.h"
+#include "hitbit.h"
 
 Serial pc(USBTX, USBRX);
 
@@ -50,12 +51,15 @@ int main( void ) {
     xI2cMutex = xSemaphoreCreateMutex();
     xAlarmSem = xSemaphoreCreateBinary();
     xBlSem = xSemaphoreCreateBinary();
+    xHbSem = xSemaphoreCreateBinary();
+    xButtonSem = xSemaphoreCreateBinary();
 
     xTaskCreate( vTask1, "Task 1", 2*configMINIMAL_STACK_SIZE, NULL, 1, NULL );
     xTaskCreate( vTaskTemp, "Temp", 2*configMINIMAL_STACK_SIZE, NULL, 2, NULL );
     xTaskCreate( vTaskLcd, "LCD", 4*configMINIMAL_STACK_SIZE, NULL, 3, NULL );
     xTaskCreate( vTaskSound, "Sound", 2*configMINIMAL_STACK_SIZE, NULL, 2, NULL );
     xTaskCreate( vTaskBubble, "Bubble", 2*configMINIMAL_STACK_SIZE, NULL, 2, NULL );
+    xTaskCreate( vTaskHitBit, "HitBit", 2*configMINIMAL_STACK_SIZE, NULL, 2, NULL );
     
     vTaskStartScheduler();
 

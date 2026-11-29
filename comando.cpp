@@ -17,6 +17,7 @@
 #include "sound.h"
 #include "rtc.h"
 #include "bubble.h"
+#include "hitbit.h"
 
 /*-------------------------------------------------------------------------+
 | Function: cmd_sair - termina a aplicacao
@@ -401,6 +402,31 @@ void cmd_adbl (int argc, char** argv)
 
   if (old == 0 && v == 1) {
     xSemaphoreGive(xBlSem);
+  }
+}
+
+/* Activate or deactivate hit bit game */
+void cmd_adhb (int argc, char** argv)
+{
+  int v, old;
+
+  if (argc != 2) {
+    printf("wrong number of arguments\n");
+    return;
+  }
+
+  v = atoi(argv[1]);
+
+  if (v != 0 && v != 1) {
+    printf("argument out of bounds (0-1)\n");
+    return;
+  }
+
+  old = hb;
+  hb = v;
+
+  if (old == 0 && v == 1) {
+    xSemaphoreGive(xHbSem);
   }
 }
 
