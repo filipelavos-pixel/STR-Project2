@@ -430,4 +430,32 @@ void cmd_adhb (int argc, char** argv)
   }
 }
 
+/* Read task state (bubble level, hit bit, config sound) */
+void cmd_rts (int argc, char** argv)
+{
+  char state_bl[10], state_hb[10], state_cs[10];
+
+  if (bl == 1) {
+    strcpy(state_bl, "active");
+  } else {
+    strcpy(state_bl, "inactive");
+  }
+
+  if (hb == 1) {
+    strcpy(state_hb, "active");
+  } else {
+    strcpy(state_hb, "inactive");
+  }
+
+  if (cs == 1) {
+    strcpy(state_cs, "active");
+  } else {
+    strcpy(state_cs, "inactive");
+  }
+
+  printf("\nbl = %s\n", state_bl);
+  printf("hb = %s\n", state_hb);
+  printf("cs = %s\n", state_cs);
+}
+
 //#endif //notdef
