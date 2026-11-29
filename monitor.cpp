@@ -17,10 +17,7 @@ extern char* my_fgets(char *, int, FILE *);
 /*-------------------------------------------------------------------------+
 | Headers of command functions
 +--------------------------------------------------------------------------*/ 
-extern void cmd_sair (int, char** );
-extern void cmd_test (int, char** );
-       void cmd_sos  (int, char** );
-extern void cmd_rdt  (int, char** );
+extern void cmd_rdt (int, char** );
 extern void cmd_rc   (int, char** );
 extern void cmd_sc   (int, char** );
 extern void cmd_sd   (int, char** );
@@ -51,9 +48,6 @@ struct  command_d {
   char* cmd_name;
   char* cmd_help;
 } const commands[] = {
-  {cmd_sos,  "sos","                  help"},
-  {cmd_sair, "sair","                 sair"},
-  {cmd_test, "test","<arg1> <arg2>    test command"},
   {cmd_rdt,  "rdt","                  read date/time (dd/MM/YYYY hh:mm:ss)"},
   {cmd_rc,   "rc","                   read clock (hh:mm:ss)"},
   {cmd_sc,   "sc","<h> <m> <s>        set clock (hours, minutes, seconds)"},
@@ -62,9 +56,9 @@ struct  command_d {
   {cmd_rmm,  "rmm","                  read max and min temperature"},
   {cmd_cmm,  "cmm","                  clear max and min temperature"},
   {cmd_rp,   "rp","                   read parameters (pmon, tala)"},
-  {cmd_mmp,  "mmp","<p>              modify monitoring period (s, 0 = off)"},
-  {cmd_mta,  "mta","<t>              modify alarm duration (s)"},
-  {cmd_sat,  "sat","<tl> <th>          set alarm temperature thresholds (tlow, thigh)"},
+  {cmd_mmp,  "mmp","<p>               modify monitoring period (s, 0 = off)"},
+  {cmd_mta,  "mta","<t>               modify alarm duration (s)"},
+  {cmd_sat,  "sat","<tl> <th>         set alarm temperature thresholds (tlow, thigh)"},
   {cmd_adat, "adat","<1/0>            activate/deactivate temperature alarm"},
   {cmd_adcs, "adcs","<1/0>            activate/deactivate config sound"},
   {cmd_sac,  "sac","<h> <m> <s>       set alarm clock (hours, minutes, seconds)"},
@@ -78,18 +72,6 @@ struct  command_d {
 #define NCOMMANDS  (sizeof(commands)/sizeof(struct command_d))
 #define ARGVECSIZE 4
 #define MAX_LINE   50
-
-/*-------------------------------------------------------------------------+
-| Function: cmd_sos - provides a rudimentary help
-+--------------------------------------------------------------------------*/ 
-void cmd_sos (int argc, char **argv)
-{
-  int i;
-
-  printf("%s\n", TitleMsg);
-  for (i=0; i<NCOMMANDS; i++)
-    printf("%s %s\n", commands[i].cmd_name, commands[i].cmd_help);
-}
 
 /*-------------------------------------------------------------------------+
 | Function: my_getline        (called from monitor) 
@@ -123,7 +105,9 @@ void monitor (void)
   static char *argv[ARGVECSIZE+1], *p;
   int argc, i;
 
-  printf("%s Type sos for help\n", TitleMsg);
+  printf("%s", TitleMsg);
+  for (i = 0; i < NCOMMANDS; i++)
+    printf("%s %s\n", commands[i].cmd_name, commands[i].cmd_help);
   for (;;) {
     printf("\nCmd> ");
     /* Reading and parsing command line  ----------------------------------*/
