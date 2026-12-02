@@ -97,7 +97,7 @@ void vTaskTemp(void *pvParameters) {
     int v_n;
     BaseType_t r;
     struct lcd_msg m;
-    TickType_t delay;
+    TickType_t delay, now, last, wait;
     red.period(0.001);
     m.type = 1;
     xSemaphoreTake(xI2cMutex, portMAX_DELAY);
@@ -107,16 +107,26 @@ void vTaskTemp(void *pvParameters) {
     set_mm(m.temp);
     check_alarm(m.temp);
     xQueueSend(xLcdQueue, &m, 0);
+    last = xTaskGetTickCount();
 
     for (;;) {
-        if (pmon < 1){
-            delay = portMAX_DELAY;
-        }else{
+        if (pmon < 1) {
+            wait = portMAX_DELAY;
+        } else {
             delay = pmon * 1000;
+            now = xTaskGetTickCount();
+            if (now - last >= delay) {
+                wait = 0;
+            } else {
+                wait = delay - (now - last);
+            }
         }
 
-        r = xQueueReceive(xTempQueue, &v_n, delay);
-        if(v_n == -1 && r == pdTRUE){
+        r = xQueueReceive(xTempQueue, &v_n, wait);
+        if (r == pdFALSE) {
+            last = xTaskGetTickCount();
+        }
+        if (v_n == -1 && r == pdTRUE) {
             continue;
         }
         m.type = 1;
